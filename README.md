@@ -29,4 +29,3 @@ Node.js is needed only for the JavaScript tests.
 - Remotive public API: https://github.com/remotive-com/remote-jobs-api
 
 Public feed availability and listing eligibility vary. Review original listings before applying. The app runs locally; uploading this repository does not deploy a publicly hosted server.
-

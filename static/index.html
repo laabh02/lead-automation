@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Laabh · Lead Desk</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%236C4BC3'/%3E%3Cpath d='M12 11v18h17v-5H18V11z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/map.css">
+  <script src="/vendor/leaflet/leaflet.js" defer></script>
+  <script src="/map.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to workspace</a>
+  <aside class="sidebar">
+    <a class="brand" href="#leads" aria-label="Laabh Lead Desk home"><span class="brand-mark">l<span>✳</span></span><span>laabh<span class="brand-sub">Lead Desk</span></span></a>
+    <div class="workspace-label"><span class="avatar">LV</span><div>My workspace<small>Personal · Local</small></div></div>
+    <nav aria-label="Workspace navigation">
+      <button class="nav active" data-view="leads" aria-label="Potential clients"><span data-icon="search"></span>Potential clients<span class="count" id="nav-leads">0</span></button>
+      <button class="nav" data-view="outreach" aria-label="Outreach"><span data-icon="mail"></span>Outreach<span class="count" id="nav-outreach">0</span></button>
+      <button class="nav" data-view="activity" aria-label="Activity"><span data-icon="clock"></span>Activity</button>
+      <button class="nav" data-view="settings" aria-label="Settings"><span data-icon="settings"></span>Settings</button>
+    </nav>
+    <div class="sidebar-note"><span data-icon="shield"></span><strong>You’re in control.</strong><p>Every email needs your approval. Follow-ups do too.</p></div>
+    <div class="connection"><span class="dot" id="connection-dot"></span><div id="connection-label">Gmail not connected</div></div>
+    <button class="sidebar-account" data-view="settings"><span class="avatar small">L</span><span>Laabh<small id="sidebar-email">lead-desk-placeholder@gmail.com</small></span><span data-icon="chevron"></span></button>
+  </aside>
+  <div class="app-body">
+    <header class="topbar"><div class="breadcrumb">My workspace <span>/</span> <strong id="breadcrumb-current">Potential clients</strong></div><div class="top-actions"><span class="local-label"><span class="dot green"></span>Saved on this laptop</span><button class="mode-pill" id="mode-button" data-view="settings"><span data-icon="flask"></span><span id="mode-label">Simulation mode</span></button></div></header>
+    <main id="main" tabindex="-1"><div id="page"><div class="initial-loading">Opening your workspace…</div></div></main>
+    <footer>Built for thoughtful outreach.<span>Business data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a></span></footer>
+  </div>
+  <section class="job-dock" id="job-dock" aria-label="Background tasks" aria-live="polite"></section>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <dialog id="modal" aria-labelledby="modal-title"><div id="modal-content"></div></dialog>
+</body>
+</html>
