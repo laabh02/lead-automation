@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: lead-automation
+    runtime: python
+    plan: free
+    buildCommand: python -m compileall -q leaddesk render_start.py
+    startCommand: python render_start.py
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.12
+      - key: LEADDESK_PASSWORD
+        generateValue: true

@@ -1,5 +1,7 @@
 """Local HTTP app, bounded background jobs and user-facing actions."""
 import csv
+import base64
+import binascii
 import io
 import json
 import secrets
@@ -392,13 +394,38 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def authenticated(self):
+        if self.server.hosted is None:
+            return True
+        try:
+            scheme, encoded = self.headers.get('Authorization', '').split(' ', 1)
+            if scheme.lower() != 'basic':
+                return False
+            supplied = base64.b64decode(encoded, validate=True)
+            expected = ('leaddesk:' + self.server.hosted['password']).encode('utf-8')
+            return secrets.compare_digest(supplied, expected)
+        except (ValueError, binascii.Error):
+            return False
+
+    def require_auth(self):
+        if self.authenticated():
+            return True
+        self.respond(401, {'error': 'Sign in to your private Lead Desk.'},
+                     extra={'WWW-Authenticate': 'Basic realm="Lead Desk", charset="UTF-8"'})
+        return False
+
     def allowed(self, mutate=False):
         port = self.server.server_address[1]
-        hosts = {f'127.0.0.1:{port}', f'localhost:{port}'}
+        if self.server.hosted is not None:
+            hosts = {self.server.hosted['hostname']}
+            origins = {'https://' + self.server.hosted['hostname']}
+        else:
+            hosts = {f'127.0.0.1:{port}', f'localhost:{port}'}
+            origins = {f'http://{host}' for host in hosts}
         if self.headers.get('Host') not in hosts:
             return False
         origin = self.headers.get('Origin')
-        if origin and origin not in {f'http://{host}' for host in hosts}:
+        if origin and origin not in origins:
             return False
         if mutate and not secrets.compare_digest(self.headers.get('X-LeadDesk-Token', ''), self.server.app.token):
             return False
@@ -420,9 +447,17 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        if not self.allowed():
-            return self.respond(403, {'error': 'Open this app using its localhost address.'})
         path = urlsplit(self.path).path
+        if self.server.hosted is not None and path == '/healthz':
+            return self.respond(200, {'status': 'ok'})
+        if not self.require_auth():
+            return
+        if not self.allowed():
+            return self.respond(403, {'error': 'Open this app using its configured address.'})
+        if self.server.hosted is not None and path not in {
+            '/', '/opportunities.js', '/opportunities.css', '/api/opportunity-state', '/api/jobs'
+        }:
+            return self.respond(404, {'error': 'Page not found.'})
         if path == '/api/state':
             return self.respond(200, self.server.app.state())
         if path == '/api/opportunity-state':
@@ -451,6 +486,8 @@ class Handler(BaseHTTPRequestHandler):
         return self.respond(404, {'error': 'Page not found.'})
 
     def do_POST(self):
+        if not self.require_auth():
+            return
         if not self.allowed(mutate=True):
             return self.respond(403, {'error': 'This action needs the current local app session. Refresh the page.'})
         try:
@@ -463,6 +500,11 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(data, dict):
                 raise RuleError('This request was not understood.')
             path = urlsplit(self.path).path
+            if self.server.hosted is not None and path not in {
+                '/api/opportunity-refresh', '/api/opportunity-add', '/api/opportunity-edit',
+                '/api/opportunity-preferences', '/api/opportunity-proposal'
+            }:
+                return self.respond(404, {'error': 'Action not available in hosted mode.'})
             if not path.startswith('/api/'):
                 return self.respond(404, {'error': 'Action not found.'})
             result = self.server.app.action(path.removeprefix('/api/'), data)
@@ -478,7 +520,11 @@ class LocalServer(ThreadingHTTPServer):
     daemon_threads = True
 
 
-def create_server(data_dir=None, port=8765):
-    server = LocalServer(('127.0.0.1', port), Handler)
+def create_server(data_dir=None, port=8765, *, public_hostname=None, password=None):
+    hosted = public_hostname is not None or password is not None
+    if hosted and (not public_hostname or not password or len(password) < 20):
+        raise ValueError('Hosted mode requires a hostname and a strong password of at least 20 characters.')
+    server = LocalServer(('0.0.0.0' if hosted else '127.0.0.1', port), Handler)
+    server.hosted = {'hostname': public_hostname, 'password': password} if hosted else None
     server.app = Application(data_dir or ROOT / 'data')
     return server
